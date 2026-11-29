@@ -510,6 +510,11 @@ async def search_knowledge_base(question: str, dataset_name: str = "") -> str:
 
     sid = get_session_id()
     try:
-        return await asyncio.to_thread(_search_kb_sync, question, dataset_name, sid)
+        result = await asyncio.to_thread(_search_kb_sync, question, dataset_name, sid)
     except Exception as e:
-        return f"知识库检索异常：{type(e).__name__}: {e}"
+        result = f"知识库检索异常：{type(e).__name__}: {e}"
+    # 自动记录原始检索结果（含异常），模型无需逐字复述进 save_evidence 的 raw（失败静默降级）
+    from tools.evidence_tools import record_raw_result
+    await record_raw_result("document", "search_knowledge_base",
+                            {"question": question, "dataset_name": dataset_name, "result": result})
+    return result

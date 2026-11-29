@@ -76,4 +76,8 @@ async def execute_sql_query(query: str) -> str:
         return "检测到非只读关键字，已拒绝执行。"
     if not re.search(r"\blimit\b", stripped, re.I):
         stripped += " limit 100"
-    return await asyncio.to_thread(_run_query, stripped)
+    result = await asyncio.to_thread(_run_query, stripped)
+    # 自动记录原始 SQL 与结果，模型无需再逐字复述进 save_evidence 的 raw（失败静默降级）
+    from tools.evidence_tools import record_raw_result
+    await record_raw_result("data", "execute_sql_query", {"sql": stripped, "result": result})
+    return result

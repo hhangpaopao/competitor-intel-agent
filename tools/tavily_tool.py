@@ -92,7 +92,10 @@ async def internet_search(query: str, search_depth: str = "advanced", include_im
     cached = await asyncio.to_thread(get_json, cache_key)
     if cached:
         cached["cached"] = True
-        return json.dumps(cached, ensure_ascii=False)
+        result = json.dumps(cached, ensure_ascii=False)
+        from tools.evidence_tools import record_raw_result
+        await record_raw_result("network", "internet_search", {"query": query, "result": result})
+        return result
 
     try:
         # 阻塞 SDK 调用丢线程池；to_thread 内部 copy_context，主流程的会话状态不丢
@@ -112,6 +115,9 @@ async def internet_search(query: str, search_depth: str = "advanced", include_im
             # 只留可用直链（已滤掉素材库/代发图），每次最多 2 张；调用方须自行绑定来源品牌
             payload["images"] = _filter_images(resp.get("images") or [])
         await asyncio.to_thread(set_json, cache_key, payload, int(cfg["redis"]["ttl"]["tavily"]))
-        return json.dumps(payload, ensure_ascii=False)
+        result = json.dumps(payload, ensure_ascii=False)
+        from tools.evidence_tools import record_raw_result
+        await record_raw_result("network", "internet_search", {"query": query, "result": result})
+        return result
     except Exception as e:  # Tavily 限流/异常 → 明确报错而非静默
         return json.dumps({"blocked": False, "error": f"搜索服务异常（可能是限流，请稍后整合已有信息）: {e}"}, ensure_ascii=False)

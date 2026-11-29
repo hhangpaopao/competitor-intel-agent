@@ -24,6 +24,34 @@ from core.context import get_session_dir
 
 _LAYERS = ("data", "network", "document")
 _KINDS = ("findings", "raw", "sources")
+_AUTO_RAW_FILE = "_auto_raw.jsonl"  # 采集工具自动记录的原始返回（逐行 JSON）
+
+
+async def record_raw_result(layer: str, tool_name: str, payload: dict) -> None:
+    """采集工具执行时自动追加原始返回到 evidence/{layer}/_auto_raw.jsonl。
+
+    目的：让模型不必把工具原始结果逐字复述进 save_evidence 的 raw 参数
+    （实测该步骤单轮生成超 1 万字、占 443 秒）。这里由代码直接落盘，
+    模型只写浓缩 findings。
+
+    失败静默降级：旁路记录，任何异常都不阻塞主流程；
+    save_evidence 会发现文件缺失并回退到模型传来的 raw。
+    """
+    try:
+        layer = _safe_layer(layer)
+        root = _evidence_root()  # 必须在事件循环内读 ContextVar
+        await asyncio.to_thread(_append_auto_raw, root, layer, tool_name, payload)
+    except Exception:
+        pass  # 无会话目录 / 写盘失败：静默跳过，不阻塞采集
+
+
+def _append_auto_raw(root: Path, layer: str, tool_name: str, payload: dict) -> None:
+    """同步追加一行 JSON；由 record_raw_result 经 to_thread 调用。"""
+    layer_dir = root / layer
+    layer_dir.mkdir(parents=True, exist_ok=True)
+    entry = {"tool": tool_name, "payload": payload}
+    with (layer_dir / _AUTO_RAW_FILE).open("a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
 def _evidence_root() -> Path:
@@ -41,21 +69,51 @@ def _safe_layer(layer: str) -> str:
 
 
 @tool
-async def save_evidence(layer: str, findings: str, raw: str, sources: str = "[]") -> str:
+async def save_evidence(layer: str, findings: str, raw: str = "", sources: str = "[]", auto_raw: bool = True) -> str:
     """采集完成后落盘本层证据（供后续研判与核验读取）。
 
     :param layer: 采集层，只能是 data（数据库）/ network（网络）/ document（文档知识库）之一
-    :param findings: 浓缩结论——本层的关键发现与数字，研判 agent 读它
-    :param raw: 原始证据——SQL 全文+结果行 / 网页标题+URL+片段 / 检索片段+来源，核验 agent 读它
+    :param findings: 浓缩结论——本层的关键发现与数字，研判 agent 读它；这是唯一需要认真写的部分
+    :param raw: 原始证据补充——默认留空即可；采集工具的原始返回已由系统自动记录，
+                只有需要额外补充说明时才传（会自动与系统记录合并，不会覆盖）
     :param sources: 来源清单 JSON 字符串，如 [{"id":"s1","desc":"订单表 orders"}]，可留空
+    :param auto_raw: 是否合并采集工具自动记录的原始返回（默认开启）
     :return: 落盘结果说明
     """
     layer = _safe_layer(layer)
-    monitor.report_tool(tool_name=f"证据落盘：save_evidence({layer})", args={"layer": layer})
+    monitor.report_tool(tool_name=f"证据落盘：save_evidence({layer})", args={"layer": layer, "auto_raw": auto_raw})
     # root 必须在事件循环内取（读会话 ContextVar），之后的纯文件 IO 丢线程池
     root = _evidence_root()
-    await asyncio.to_thread(_write_evidence, root, layer, findings, raw, sources)
-    return f"证据已落盘：evidence/{layer}/（findings.md / raw.md / sources.json），index.md 已更新"
+    final_raw = await asyncio.to_thread(_merge_raw, root, layer, raw, auto_raw)
+    await asyncio.to_thread(_write_evidence, root, layer, findings, final_raw, sources)
+    auto_note = "（含自动采集记录）" if "【自动采集原始返回】" in final_raw else "（仅模型提供，无自动记录）"
+    return f"证据已落盘：evidence/{layer}/（findings.md / raw.md / sources.json），index.md 已更新{auto_note}"
+
+
+def _merge_raw(root: Path, layer: str, model_raw: str, auto_raw: bool) -> str:
+    """合并模型补充的 raw 与采集工具自动记录的原始返回；任一缺失都不影响另一部分。"""
+    parts = []
+    if auto_raw:
+        path = root / layer / _AUTO_RAW_FILE
+        if path.exists():
+            try:
+                entries = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+                if entries:
+                    lines = ["【自动采集原始返回】"]
+                    for entry in entries:
+                        lines.append(f"\n[{entry.get('tool', 'unknown')}]")
+                        payload = entry.get("payload", {})
+                        if isinstance(payload, dict):
+                            for key, value in payload.items():
+                                lines.append(f"{key}: {value}")
+                        else:
+                            lines.append(str(payload))
+                    parts.append("\n".join(lines))
+            except (ValueError, OSError):
+                pass  # 自动记录损坏：跳过，用模型 raw 兜底
+    if (model_raw or "").strip():
+        parts.append("【模型补充】\n" + model_raw.strip())
+    return "\n\n".join(parts) if parts else "（本层未提供原始证据，核验时请标注）"
 
 
 def _write_evidence(root: Path, layer: str, findings: str, raw: str, sources: str) -> None:

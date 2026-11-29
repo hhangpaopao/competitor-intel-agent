@@ -24,8 +24,9 @@ sub_agents_content = {
         "description": "网络搜索助手：负责公开知识广域检索，由浅入深、多轮递进搜索，覆盖多个信息维度",
         "system_prompt": load_prompt("search", max_calls=cfg["search"]["max_calls"]),
         "evidence_note": (
-            "\n【证据落盘（每次检索结束前必做）】调用 save_evidence(layer='network', findings=..., raw=..., sources=...)："
-            "findings 放关键发现与出处；raw 放逐条网页标题+URL+原文片段；sources 放 [{id,url,desc}] JSON。"
+            "\n【证据落盘（每次检索结束前必做）】调用 save_evidence(layer='network', findings=..., sources=...)："
+            "findings 放关键发现与出处（浓缩即可，务必含品牌/型号/价格/链接）；sources 放 [{id,url,desc}] JSON。"
+            "raw 参数留空即可——检索的原始返回已由系统自动记录，禁止把网页标题+URL+原文片段逐字复述进 raw（浪费时间与 token）。"
             "即使无结果也要落盘并在 findings 里说明，供后续研判与核验使用。"
         ),
     },
@@ -34,9 +35,10 @@ sub_agents_content = {
         "description": "数据库查询助手：对接企业业务数据库，通过NL2SQL引擎提取商品/业务明细数据，低置信度时具备三层降级能力",
         "system_prompt": load_prompt("db", max_attempts=cfg["nl2sql"]["max_attempts"]),
         "evidence_note": (
-            "\n【证据落盘（每次查询结束前必做）】调用 save_evidence(layer='data', findings=..., raw=..., sources=...)："
-            "findings 放关键数字与结论（含表名/指标口径）；raw 放完整 SQL 与结果数据；"
-            "sources 放来源 JSON。即使无结果也要落盘并在 findings 里说明，供后续研判与核验使用。"
+            "\n【证据落盘（每次查询结束前必做）】调用 save_evidence(layer='data', findings=..., sources=...)："
+            "findings 放关键数字与结论（含表名/指标口径/产品型号/具体数值）；sources 放来源 JSON。"
+            "raw 参数留空即可——完整 SQL 与结果数据已由系统自动记录，禁止把 SQL 全文与结果行逐字复述进 raw（浪费时间与 token）。"
+            "即使无结果也要落盘并在 findings 里说明，供后续研判与核验使用。"
         ),
     },
     "kb": {
@@ -44,8 +46,9 @@ sub_agents_content = {
         "description": "RAGFlow知识库助手：查询企业内部知识库与当前会话用户上传资料，分层提问、深度检索",
         "system_prompt": load_prompt("kb"),
         "evidence_note": (
-            "\n【证据落盘（每次检索结束前必做）】调用 save_evidence(layer='document', findings=..., raw=..., sources=...)："
-            "findings 放关键结论并区分内部库/用户上传；raw 放逐条检索片段+来源库+相似度；sources 放来源 JSON。"
+            "\n【证据落盘（每次检索结束前必做）】调用 save_evidence(layer='document', findings=..., sources=...)："
+            "findings 放关键结论并区分内部库/用户上传（含具体文字与出处）；sources 放来源 JSON。"
+            "raw 参数留空即可——逐条检索片段+来源库+相似度已由系统自动记录，禁止把检索片段逐字复述进 raw（浪费时间与 token）。"
             "即使无结果也要落盘并在 findings 里说明，供后续研判与核验使用。"
         ),
     },
