@@ -1,0 +1,72 @@
+[
+  {
+    "id": "u1",
+    "url": "https://cdn.yamibuy.net/item/13c0fbe28f6b3e60c4dda727349ab929_750x750.webp",
+    "desc": "富光冰霸杯商品图URL（webp 750x750，analyze_product_image 4 种变体均报 Missing Content-Length，图像内容未读取）"
+  },
+  {
+    "id": "u2",
+    "url": "https://cdn.yamibuy.net/item/a8871bfe158b54d524eefa5ff4c7d770_0x0.webp",
+    "desc": "富光商品图原图变体（_0x0），同样不可解析"
+  },
+  {
+    "id": "u3",
+    "url": "https://www.jd.com/phb/key_619610cd1a1f5651db1c.html",
+    "desc": "京东STANLEY排行榜页：【热卖TOP1】/【热卖T0P1】晶粉887ml 各20000评论、烟灰5000+、图案款1000；缩略图规格 img14.360buyimg.com/n7/s80x80；含晒单实拍图栏目（沿用上一轮采集文本）"
+  },
+  {
+    "id": "u4",
+    "url": "https://www.lanecrawford.com.cn/brand/125603753/stanley/home-lifestyle",
+    "desc": "STANLEY 官方渠道34 SKU：型号/容量/色名/价格（¥228/¥288/¥298/¥358/¥368/¥328/¥198），颜色矩阵证据"
+  },
+  {
+    "id": "u5",
+    "url": "https://tw.stanley1913.com/collections/quencher-%E5%90%B8%E7%AE%A1%E9%9A%A8%E6%89%8B%E6%9D%AF",
+    "desc": "STANLEY台湾官网Quencher产品页文案：好握手把+窄底适配多数杯架+内建吸管+回收不锈钢（官方卖点表达，L1）"
+  },
+  {
+    "id": "u6",
+    "url": "https://www.9ji.com/list/822-0-0-0-0_0.html",
+    "desc": "哈尔斯冰霸杯详情文案（87H冰块化不完/3C保冷/免拧盖/360°密封防漏/Tritan母婴级），竞品参数堆料型主图文案样本，L1"
+  },
+  {
+    "id": "u7",
+    "url": "https://www.jd.com/phb/619648a75db30cb958b6.html",
+    "desc": "京东杯壶品牌榜：特美刻【赵露思同款】纯钛咕噜杯10000评论+晒单原话；米家钛杯100000评论；膳魔师/象印/虎牌捆绑STANLEY套装引流"
+  },
+  {
+    "id": "u8",
+    "url": "https://tw.my-best.com/117586",
+    "desc": "mybest 冰霸杯排行榜：品类参数表字段基准（容量/杯口直径/杯底直径/吸管口径/重量/内胆材质/耐热/保温保冷/提把/胶圈杯盖）+ 车载杯架需缩口设计，L3"
+  },
+  {
+    "id": "u9",
+    "url": "https://www.datastory.com.cn/details/1138.html",
+    "desc": "数说故事《STANLEY如何在国内巨无霸水杯市场突围》——存在但未获取全文，是下一轮电商视觉/声量拆解第一优先"
+  },
+  {
+    "id": "u10",
+    "url": "https://www.dealmoon.com/post/2160000",
+    "desc": "用户原话：颜色选择太多挑花眼且一直断货；开车放杯架是唯一最大感受（L4舆情，单源）"
+  },
+  {
+    "id": "u11",
+    "url": "http://120.55.205.59:9000/deep-pro/products/stainless-thermos-green.jpg",
+    "desc": "内部知识库MinIO图，库内明文标注'Unsplash公开形态示意图，非任何品牌产品图'；解析超时，不可用于竞品视觉结论"
+  },
+  {
+    "id": "u12",
+    "url": "https://www.youtube.com/watch?v=Rgai5_LMfSA",
+    "desc": "白牌平替价差叙事：出厂28元vs零售320元，价差超12倍，发布2026-09-22（L4单源未验证）"
+  },
+  {
+    "id": "u13",
+    "url": "https://www.taobao.com/list/product/%E5%AF%8C%E5%85%89%E5%86%B0%E9%9C%B8%E5%90%B8%E7%AE%A1%E6%9D%AF.htm",
+    "desc": "富光冰霸吸管杯品类页：¥199/¥99 价档与'高颜值/豹纹/生日礼物/25年新款'关键词矩阵"
+  },
+  {
+    "id": "u14",
+    "url": "file:///evidence/web_stanley_visual_v2.md",
+    "desc": "本轮产出文件：图像解析失败全日志、代理证据分级、图片URL可用性清单、未采集清单、下一轮操作建议"
+  }
+]
