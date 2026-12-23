@@ -28,7 +28,7 @@
 ## 三、怎么跑
 
 ```bash
-cd C:/Users/35448/Desktop/Agent/deep_pro
+cd <项目根目录>
 python eval/run_eval.py --self-test      # 判分器双向自测：正例满分 + 反例必挂，应 6/6
 python eval/run_eval.py                  # 判所有 session 并打印
 python eval/run_eval.py --baseline       # 重新固化基线（baseline.json）
