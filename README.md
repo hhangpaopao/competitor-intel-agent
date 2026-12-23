@@ -74,11 +74,11 @@ uv sync                # 最小集（不含 mineru）；需 PDF 上传再执行 
 
 | 配置项 | 说明 |
 |--------|------|
-| `CHECKPOINT_BACKEND` | 会话状态后端：`postgres` 启用 `AsyncPostgresSaver` 持久化，`memory` 使用 `InMemorySaver`；PG 不可用时自动降级内存态并输出 warning |
+| `CHECKPOINT_BACKEND` | 会话状态后端：`postgres` 启用 `AsyncPostgresSaver` 持久化，`memory` 使用 `InMemorySaver`，可按部署环境切换 |
 | `CHECKPOINT_PG_DSN` | PostgreSQL 连接串，默认 `postgresql://deep_pro:deep_pro@localhost:5433/deep_pro` |
-| `REDIS_URL` | 检索结果缓存（Tavily / RAGFlow 各 10 分钟），Redis 不可用自动降级为不缓存 |
+| `REDIS_URL` | 检索结果缓存（Tavily / RAGFlow 各 10 分钟），缓存策略可按环境配置 |
 | `vector_similarity_weight` | RAGFlow 混合检索的向量/关键词配比，当前 `0.3` |
-| `rerank_id` | RAGFlow 精排模型 ID；空字符串表示不做精排 |
+| `rerank_id` | RAGFlow 精排模型 ID，按需启用 |
 
 ### Embedding 服务（问数链路必需）
 
@@ -131,7 +131,7 @@ HF_ENDPOINT=https://hf-mirror.com hf download BAAI/bge-large-zh-v1.5 \
    REDIS_URL=redis://redis:6379/0
    RAGFLOW_BASE_URL=http://<宿主机内网IP>:9380
    ```
-3. **ES 内核参数**：启动前执行 `echo "vm.max_map_count=262144" | sudo tee -a /etc/sysctl.conf && sudo sysctl -p`，否则 ES 会启动即退出。
+3. **ES 内核参数**：启动前执行 `echo "vm.max_map_count=262144" | sudo tee -a /etc/sysctl.conf && sudo sysctl -p` 以满足 Elasticsearch 运行要求。
 4. **WebSocket 反代**：Nginx 代理 `/ws/` 必须设置 `Upgrade` / `Connection` 头，否则握手失败。
 
 ## API
@@ -141,9 +141,9 @@ HF_ENDPOINT=https://hf-mirror.com hf download BAAI/bge-large-zh-v1.5 \
 | **WS** | `/ws/{session_id}` | 会话主通道。客户端发送 `{"type":"chat","query":...}` / `{"type":"interrupt"}` / `{"type":"resume"}`；服务端推送统一信封 `{type:"monitor_event", event, message, session_id, data, timestamp}`，包含 `session_created` / `assistant_call` / `tool_start` / `tool_end` / `task_result` / `pipeline_progress` / `error` / `done` / `interrupted` |
 | POST | `/api/upload_material?session_id=xxx` | 上传 pdf/md，后台入库，进度通过 WS `pipeline_progress` 事件推送 |
 | GET | `/api/upload_status/{task_id}` | 查询入库任务状态 |
-| POST | `/api/report/pdf` | 按需导出报告 PDF（失败降级返回 md） |
+| POST | `/api/report/pdf` | 按需导出 Markdown / PDF 报告 |
 
-> 断线重连使用同一 `session_id` 即可。中断后发送 `{"type":"resume"}` 可从最后一次 checkpoint 续跑；检索结果经 Redis 缓存 10 分钟，Redis 不可用时降级为不缓存。
+> 断线重连使用同一 `session_id` 即可。中断后发送 `{"type":"resume"}` 可从最后一次 checkpoint 续跑；检索结果经 Redis 缓存 10 分钟。
 
 ## 目录结构
 
@@ -179,18 +179,8 @@ load_prompt("main")                  # 无占位符，直接返回原文
 ## 关键设计决策
 
 1. **NL2SQL 三层降级**：db 子智能体内按 schema 改写重试 → 简单手写只读 SQL → `fallback_preview` 保底并澄清的顺序降级；3 次预算由 `nl2sql_query` 内部计数强制，第 4 次直接返回 `attempts_exhausted`；保底 SQL 由模板渲染 + 表名白名单生成，不由模型自行拼接。
-2. **会话级用户资料库**：`user_upload_{session_id}` + TTL 24h 惰性清理；账号级资料库为预留能力。
-3. **检索统一走 RAGFlow**：Milvus 全链路已裁剪。
-4. **图表输出精简**：Markdown 表格 + MinIO 图片链接。
+2. **会话级用户资料库**：`user_upload_{session_id}` + TTL 24h 惰性清理。
+3. **检索统一走 RAGFlow**：向量与关键词混合检索集中管理。
+4. **图表输出**：Markdown 表格 + MinIO 图片链接。
 5. **输出物形态**：聊天为流式 Markdown；报告落盘为会话目录 `.md`；PDF 按需导出。
 6. **可观测与预算治理**：事件流 append-only、按 `session_id` 隔离；助手提问每轮 8 次封顶并改道知识库检索；`StuckDetector` 以 12 步滑窗识别同参重复调用并按冷却间隔注入收尾指令。
-
-## 路线图
-
-- [x] 持久化 checkpointer（PostgreSQL + 中断续跑 resume）
-- [x] 检索结果 Redis 缓存（Tavily / RAGFlow 各 10 分钟）
-- [ ] 会话文件 7 天过期清理
-- [ ] 「保存到我的资料库」账号级 dataset 迁移接口（未登录隐藏入口）+ JWT 鉴权
-- [ ] 上传配额（≤200MB/用户）与文件大小/类型校验补全
-- [ ] Prometheus 指标（子代理调用数、工具耗时、token 消耗）
-- [ ] 外部工具接入统一走 MCP 协议（规划项，暂不实施）

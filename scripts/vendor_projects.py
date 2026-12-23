@@ -1,7 +1,7 @@
 """把三个既有项目的代码 vendored 进 deep_pro（合并仓库）。
 
-用法：python scripts/vendor_projects.py [源根目录]
-默认源根目录：C:/Users/35448/Desktop/新建文件夹
+用法：python scripts/vendor_projects.py <源根目录>
+需通过命令行参数显式传入源根目录，不设本机默认路径
 
 - deep_search_pro ：骨架已直接重写进本项目，仅复制 utils/word_converter.py（若缺失）
 - WenShu_python   ：复制 app/（问数 NL2SQL 图）→ vendor/wenshu/app
@@ -139,5 +139,6 @@ def main(source_root: Path):
 
 
 if __name__ == "__main__":
-    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("C:/Users/35448/Desktop/新建文件夹")
-    main(root)
+    if len(sys.argv) < 2:
+        raise SystemExit("用法：python scripts/vendor_projects.py <源根目录>")
+    main(Path(sys.argv[1]))

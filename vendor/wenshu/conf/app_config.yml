@@ -1,0 +1,46 @@
+# 自动生成，勿手改（由 scripts/vendor_projects.py 从 .env 变量渲染）
+# 问数原项目 app/conf/app_config.py 会读取 <vendor>/wenshu/conf/app_config.yml
+logging:
+  file:
+    enable: false            # 统一走本项目 loguru，不再单独写文件
+    level: INFO
+    path: logs
+    rotation: "10 MB"
+    retention: "7 days"
+  console:
+    enable: true
+    level: INFO
+
+db_meta:
+  host: ${oc.env:META_MYSQL_HOST,localhost}
+  port: ${oc.env:META_MYSQL_PORT,3307}
+  user: ${oc.env:META_MYSQL_USER,root}
+  password: ${oc.env:META_MYSQL_PASSWORD,}
+  database: ${oc.env:META_MYSQL_DATABASE,wenshu_meta}
+
+db_dw:
+  host: ${oc.env:DW_MYSQL_HOST,localhost}
+  port: ${oc.env:DW_MYSQL_PORT,3306}
+  user: ${oc.env:DW_MYSQL_USER,readonly_user}
+  password: ${oc.env:DW_MYSQL_PASSWORD,}
+  database: ${oc.env:DW_MYSQL_DATABASE,biz_dw}
+
+qdrant:
+  host: ${oc.env:QDRANT_HOST,localhost}
+  port: ${oc.env:QDRANT_PORT,6333}
+  embedding_size: ${oc.env:EMBEDDING_DIM,1024}
+
+embedding:
+  host: ${oc.env:EMBEDDING_HOST,localhost}
+  port: ${oc.env:EMBEDDING_PORT,8081}
+  model: ${oc.env:EMBEDDING_MODEL,BAAI/bge-large-zh-v1.5}
+
+es:
+  host: ${oc.env:ES_HOST,localhost}
+  port: ${oc.env:ES_PORT,9200}
+  index_name: data_agent
+
+llm:
+  model_name: ${oc.env:LLM_MODEL,gpt-4o}
+  api_key: ${oc.env:LLM_API_KEY,}
+  base_url: ${oc.env:LLM_BASE_URL,https://api.openai.com/v1}

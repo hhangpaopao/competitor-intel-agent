@@ -11,8 +11,8 @@ venv/
 .ruff_cache/
 .mypy_cache/
 
-# 第三方依赖（vendor 可按需还原）
-vendor/
+# 本地备忘（含项目不足与口径边界，不入库）
+README_LOCAL.md
 
 # 运行时数据
 data/
